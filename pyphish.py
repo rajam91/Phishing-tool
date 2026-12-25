@@ -2,6 +2,7 @@ from flask import Flask, request, render_template, redirect
 import csv
 from datetime import datetime
 import hashlib
+import os
 import uuid
 
 # app = Flask(__name__)
@@ -9,6 +10,17 @@ app = Flask(__name__, template_folder='templates')
 
 
 ENGAGEMENT_ID = "phishing-tool-01"
+RESULTS_FILE = "pentest_results.csv"
+CSV_HEADER = [
+    "event_id",
+    "engagement_id",
+    "source_ip",
+    "user_agent",
+    "timestamp",
+    "username_present",
+    "password_present",
+    "evidence_hash"
+]
 
 @app.route('/')
 def home():
@@ -39,8 +51,12 @@ def submit():
         evidence_hash
     ]
 
-    with open('pentest_results.csv', 'a', newline='') as f:
+    write_header = not os.path.exists(RESULTS_FILE) or os.path.getsize(RESULTS_FILE) == 0
+
+    with open(RESULTS_FILE, 'a', newline='') as f:
         writer = csv.writer(f)
+        if write_header:
+            writer.writerow(CSV_HEADER)
         writer.writerow(event)
 
     print(f"[PENTEST] Form submission captured from {ip_address}")
@@ -52,4 +68,4 @@ def thank_you():
     return "This was part of a security test."
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5001, debug=True)
+    app.run(host='127.0.0.1', port=5001, debug=False)
